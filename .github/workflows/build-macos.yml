@@ -7,7 +7,7 @@ on:
 jobs:
   build-intel:
     name: Build macOS Intel
-    runs-on: macos-13   # Intel runner
+    runs-on: macos-15-intel   # Intel runner
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -43,7 +43,7 @@ jobs:
 
   build-arm:
     name: Build macOS Apple Silicon
-    runs-on: macos-14   # Apple Silicon runner
+    runs-on: macos-latest   # Apple Silicon runner
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
