@@ -41,36 +41,7 @@ public class MandelbrotImage extends BufferedImage {
      * @param maxN the maximum number of iterations allowed when running the algorithm on each point
      * @param colorFunc the ColorFunction used to determine the colour of each pixel
      * @param colorFuncParams the parameters used by <code>colorFunction</code>
-     */
-    public MandelbrotImage(
-            int width, int height, Complex center, double zoom, int maxN,
-            ColorFunctionType colorFunc, ColorFunctionParameters colorFuncParams
-    ) {
-        this(width, height, center, zoom, maxN);
-        assertArgumentsLegal(width, height, center, zoom, maxN, colorFunc, colorFuncParams);
-        setColorFunction(colorFunc);
-        setColorFuncParams(colorFuncParams);
-        computeRepresentationValues();
-        colorImage();
-    }
-
-    public static MandelbrotImage generateImageParallel(
-            int width, int height, Complex center, double zoom, int maxN,
-            ColorFunctionType colorFunc, ColorFunctionParameters colorFuncParams,
-            Consumer<Double> progressObserver
-    ) {
-        assertArgumentsLegal(width, height, center, zoom, maxN, colorFunc, colorFuncParams);
-        MandelbrotImage image = new MandelbrotImage(width, height, center, zoom, maxN);
-        image.setColorFunction(colorFunc);
-        image.setColorFuncParams(colorFuncParams);
-        image.multiCoreCompute();
-        image.colorImage();
-        return image;
-    }
-
-    /**
-     * Creates a mandelbrot image using the specified parameters, with a progress observer
-     * reporting image generation progress as a double value from 0 to 1.
+     * @param progressObserver observes render completion progress
      */
     public MandelbrotImage(
             int width, int height, Complex center, double zoom, int maxN,
@@ -129,33 +100,7 @@ public class MandelbrotImage extends BufferedImage {
         }
     }
 
-    protected void multiCoreCompute() {
-        int cores = Runtime.getRuntime().availableProcessors();
-        ExecutorService executor = Executors.newFixedThreadPool(cores);
-        System.out.println(cores);
 
-        boolean updateProgress = progressObserver != null;
-
-        for (int x = 0; x < getWidth(); x++) {
-            final int column = x; // must be effectively final for lambda
-            executor.submit(() -> {
-                for (int y = 0; y < getHeight(); y++) {
-                    evaluate(column, y);
-                }
-            });
-
-            if (updateProgress && x % 5 == 0) {
-                progressObserver.accept((double) x / getWidth());
-            }
-        }
-
-        executor.shutdown();
-        try {
-            executor.awaitTermination(Long.MAX_VALUE, TimeUnit.NANOSECONDS);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
-    }
 
 
     /**

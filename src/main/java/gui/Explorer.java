@@ -90,7 +90,7 @@ public class Explorer extends JPanel {
         imageCache.clear();
         double defaultZoom = 3;
         MandelbrotImage base = new MandelbrotImage(500, 500, Complex.DEFAULT_CENTER, defaultZoom, 1000,
-                colorControls.getColorFunction(), colorControls.getColorFuncParams(defaultZoom));
+                colorControls.getColorFunction(), colorControls.getColorFuncParams(defaultZoom), null);
         display.setImage(base);
         display.repaint();
     }
