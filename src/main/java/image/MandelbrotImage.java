@@ -8,6 +8,7 @@ import java.awt.image.BufferedImage;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
 /**
@@ -53,6 +54,9 @@ public class MandelbrotImage extends BufferedImage {
         setColorFunction(colorFunc);
         setColorFuncParams(colorFuncParams);
         this.progressObserver = progressObserver;
+    }
+
+    public void render() {
         computeRepresentationValues();
         colorImage();
     }
@@ -89,19 +93,36 @@ public class MandelbrotImage extends BufferedImage {
      * <code>c</code> which corresponds to a pixel in the image.
      */
     protected void computeRepresentationValues() {
-        boolean updateProgress = progressObserver != null;
-        for(int x = 0; x < getWidth(); x++) {
-            for(int y = 0; y < getHeight(); y++) {
-                evaluate(x, y);
+        int cores = Runtime.getRuntime().availableProcessors();
+        ExecutorService executor = Executors.newFixedThreadPool(cores);
+        AtomicInteger completedColumns = new AtomicInteger();
+        int taskCount = cores * 10;
+        int chunkSize = (getWidth() + taskCount - 1) / taskCount;
+        try {
+            for (int x0 = 0; x0 < getWidth(); x0 += chunkSize) {
+                int start = x0;
+                int end = Math.min(x0 + chunkSize, getWidth());
+                executor.submit(() -> {
+                    for (int x = start; x < end; x++) {
+                        for (int y = 0; y < getHeight(); y++) {
+                            evaluate(x, y);
+                        }
+                    }
+                    if (progressObserver != null) {
+                        int done = completedColumns.addAndGet(chunkSize);
+                        progressObserver.accept((double) done / getWidth());
+                    }
+                });
             }
-            if(updateProgress && x % 5 == 0) {
-                progressObserver.accept((double) x / getWidth());
+        } finally {
+            executor.shutdown();
+            try {
+                executor.awaitTermination(Long.MAX_VALUE, TimeUnit.NANOSECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
             }
         }
     }
-
-
-
 
     /**
      * Colours the image by using the colorFunction with inputs from the RepresentationValue array

@@ -14,6 +14,7 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 import javax.swing.SwingWorker;
+import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.GridBagConstraints;
@@ -119,16 +120,19 @@ public class Studio extends JPanel {
     private void handleRender() {
         Complex center = new Complex(renderControls.getCenterReal(), renderControls.getCenterImaginary());
         double zoom = renderControls.getZoom();
-        Consumer<Double> progressObserver = p -> progressBar.setValue((int) (p * 100));
+        Consumer<Double> progressObserver =
+                p -> SwingUtilities.invokeLater(() -> progressBar.setValue((int) (p * 100)));
         SwingWorker<MandelbrotImage, Void> worker = new SwingWorker<>() {
             @Override
             protected MandelbrotImage doInBackground() {
-                return new MandelbrotImage(
+                MandelbrotImage image = new MandelbrotImage(
                         renderControls.getImageWidth(), renderControls.getImageHeight(),
                         center, zoom, renderControls.getMaxN(),
                         colorControls.getColorFunction(), colorControls.getColorFuncParams(zoom),
                         progressObserver
                 );
+                image.render();
+                return image;
             }
             @Override
             protected void done() {
